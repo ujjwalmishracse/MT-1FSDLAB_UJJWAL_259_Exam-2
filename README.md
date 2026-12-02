@@ -1,20 +1,20 @@
-# Library Book Management REST API
+# The Reading Room — Library Management System
 
-A small REST API for managing library books. It uses an in-memory JavaScript array, so changes made while the server runs are reset when it restarts.
+A small, thoughtful library catalogue backed by a beginner-friendly REST API. The Express server stores books in a JavaScript array and serves the vanilla HTML, CSS, and JavaScript frontend from the same origin.
 
 ## Technologies
 
-- Node.js and Express.js
-- JavaScript with CommonJS modules
-- In-memory array storage
-- Postman collection for manual API requests
+- Node.js and Express.js (CommonJS)
+- In-memory JavaScript array storage
+- HTML, CSS, and vanilla JavaScript
+- Node's built-in test runner and an importable Postman collection
 
 ## Features
 
-- List, add, view, update, and delete books
-- Filter books by author without case sensitivity
-- Validate book data and IDs, with clear JSON errors
-- Handle malformed JSON requests
+- Six REST API routes for listing, creating, viewing, updating, deleting, and filtering books by author.
+- Complete request validation, generated numeric IDs, consistent JSON errors, and malformed JSON handling.
+- Responsive editorial catalogue with live search, author filtering, availability counts, details, and full add/edit/delete actions.
+- The frontend reads and changes data through the API; it contains no separate book dataset.
 
 ## Project structure
 
@@ -24,10 +24,12 @@ A small REST API for managing library books. It uses an in-memory JavaScript arr
 ├── package.json
 ├── package-lock.json
 ├── README.md
-├── postman/
-│   └── Library Book Management API.postman_collection.json
-└── tests/
-    └── books.test.js
+├── public/
+│   ├── index.html
+│   ├── css/style.css
+│   └── js/app.js
+├── postman/Library Book Management API.postman_collection.json
+└── tests/books.test.js
 ```
 
 ## Install and run
@@ -39,28 +41,22 @@ npm install
 npm start
 ```
 
-The API runs at `http://localhost:3000` by default. Set the `PORT` environment variable to use a different port.
-
-Run the automated API checks with:
-
-```bash
-npm test
-```
+Open the catalogue at [http://localhost:3000](http://localhost:3000). The API is available under `/api/books`. To use a different port, set the `PORT` environment variable.
 
 ## API endpoints
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
-| GET | `/api/books` | List all books |
-| POST | `/api/books` | Add a book; the server creates its numeric ID |
-| GET | `/api/books/:id` | Get one book |
-| PUT | `/api/books/:id` | Replace a book's details |
-| DELETE | `/api/books/:id` | Delete a book |
-| GET | `/api/books/filter?author=value` | Find books by author, ignoring letter case |
+| GET | `/api/books` | Return all books |
+| POST | `/api/books` | Add a book and generate its ID |
+| GET | `/api/books/filter?author=value` | Find books by author (case-insensitive partial match) |
+| GET | `/api/books/:id` | Return one book |
+| PUT | `/api/books/:id` | Replace all editable book fields |
+| DELETE | `/api/books/:id` | Remove a book |
 
-POST and PUT require all book fields other than `id`. The `publishedYear` must be a positive whole number, and `available` must be `true` or `false`.
+POST and PUT need every book field other than `id`. `publishedYear` must be a positive whole number and `available` must be a Boolean.
 
-Example POST body:
+Sample POST JSON:
 
 ```json
 {
@@ -72,6 +68,16 @@ Example POST body:
 }
 ```
 
-## Test with Postman
+## Test
 
-Import `postman/Library Book Management API.postman_collection.json` in Postman. The collection contains requests for the six endpoints, valid and invalid input, missing IDs, and author filtering. Start the server before sending requests. The automated checks run with `npm test`.
+Run automated endpoint checks with:
+
+```bash
+npm test
+```
+
+To test manually, start the server and import `postman/Library Book Management API.postman_collection.json` into Postman. The collection includes status and response assertions; its requests are designed to run in order.
+
+## Storage note
+
+Books live in memory, not in a database. New, updated, and deleted records reset to the three starter records whenever the server restarts.
