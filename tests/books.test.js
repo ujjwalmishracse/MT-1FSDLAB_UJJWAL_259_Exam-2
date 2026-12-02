@@ -4,108 +4,76 @@ const app = require('../server');
 
 let server;
 let baseUrl;
-
 before(async () => {
   server = app.listen(0);
   await new Promise((resolve) => server.once('listening', resolve));
   baseUrl = `http://127.0.0.1:${server.address().port}`;
 });
-
-after(async () => {
-  await new Promise((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
-});
+after(async () => new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve())));
 
 async function request(path, options) {
   const response = await fetch(`${baseUrl}${path}`, options);
   return { status: response.status, body: await response.json() };
 }
+const validBook = { title: 'Test Driven Development', author: 'Kent Beck', genre: 'Technology', publishedYear: 2002, available: true };
+const json = { 'content-type': 'application/json' };
 
-const validBook = {
-  title: 'Test Driven Development',
-  author: 'Kent Beck',
-  genre: 'Technology',
-  publishedYear: 2002,
-  available: true,
-};
-
-test('GET /api/books returns the three required initial records', async () => {
-  const result = await request('/api/books');
-  assert.equal(result.status, 200);
-  assert.deepEqual(result.body.map((book) => book.id), [101, 102, 103]);
-  assert.equal(result.body[0].title, 'Wings of Fire');
-  assert.equal(result.body[2].available, false);
+test('GET all returns the exact starter records and fields', async () => {
+  const { status, body } = await request('/api/books');
+  assert.equal(status, 200);
+  assert.deepEqual(body.map(({ id }) => id), [101, 102, 103]);
+  assert.deepEqual(body[0], { id: 101, title: 'Wings of Fire', author: 'A.P.J. Abdul Kalam', genre: 'Autobiography', publishedYear: 1999, available: true });
+  assert.deepEqual(Object.keys(body[0]), ['id', 'title', 'author', 'genre', 'publishedYear', 'available']);
 });
 
-test('POST /api/books creates a book with a unique generated numeric ID', async () => {
-  const result = await request('/api/books', {
-    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(validBook),
-  });
-  assert.equal(result.status, 201);
-  assert.equal(result.body.id, 104);
-  assert.equal(result.body.title, validBook.title);
-  assert.equal(typeof result.body.id, 'number');
+test('POST validates required fields and strict types without changing the collection', async () => {
+  const initial = (await request('/api/books')).body.length;
+  for (const invalid of [
+    { ...validBook, title: '' }, { ...validBook, author: 7 }, { ...validBook, genre: ' ' },
+    { ...validBook, publishedYear: '2002' }, { ...validBook, publishedYear: 0 },
+    { ...validBook, available: 'true' }, { title: 'Missing' }, { ...validBook, id: 101 },
+  ]) {
+    const result = await request('/api/books', { method: 'POST', headers: json, body: JSON.stringify(invalid) });
+    assert.equal(result.status, 400);
+    assert.equal(typeof result.body.message, 'string');
+  }
+  assert.equal((await request('/api/books')).body.length, initial);
 });
 
-test('POST rejects missing fields, incorrect types, and client-supplied IDs', async () => {
-  const headers = { 'content-type': 'application/json' };
-  const missing = await request('/api/books', { method: 'POST', headers, body: JSON.stringify({ title: 'Missing fields' }) });
-  assert.equal(missing.status, 400);
-  const wrongType = await request('/api/books', {
-    method: 'POST', headers, body: JSON.stringify({ ...validBook, available: 'yes' }),
-  });
-  assert.equal(wrongType.status, 400);
-  const duplicate = await request('/api/books', {
-    method: 'POST', headers, body: JSON.stringify({ ...validBook, id: 101 }),
-  });
-  assert.equal(duplicate.status, 400);
-});
-
-test('GET /api/books/:id handles existing, missing, and invalid IDs', async () => {
-  assert.equal((await request('/api/books/101')).status, 200);
-  assert.equal((await request('/api/books/9999')).status, 404);
+test('POST creates a generated numeric ID and GET finds it', async () => {
+  const created = await request('/api/books', { method: 'POST', headers: json, body: JSON.stringify(validBook) });
+  assert.equal(created.status, 201);
+  assert.equal(created.body.id, 104);
+  assert.deepEqual((await request('/api/books/104')).body, created.body);
   assert.equal((await request('/api/books/not-a-number')).status, 400);
+  assert.equal((await request('/api/books/9999')).status, 404);
 });
 
-test('PUT /api/books/:id validates and updates an existing book', async () => {
-  const updated = { ...validBook, title: 'Updated Book' };
-  const result = await request('/api/books/101', {
-    method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(updated),
-  });
-  assert.equal(result.status, 200);
-  assert.equal(result.body.id, 101);
-  assert.equal(result.body.title, 'Updated Book');
-  assert.equal((await request('/api/books/9999', {
-    method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(validBook),
-  })).status, 404);
-  assert.equal((await request('/api/books/101', {
-    method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...updated, publishedYear: '2002' }),
-  })).status, 400);
+test('PUT requires a complete valid record and only then updates', async () => {
+  const incomplete = await request('/api/books/101', { method: 'PUT', headers: json, body: JSON.stringify({ title: 'Changed' }) });
+  assert.equal(incomplete.status, 400);
+  assert.equal((await request('/api/books/101')).body.title, 'Wings of Fire');
+  const updated = await request('/api/books/101', { method: 'PUT', headers: json, body: JSON.stringify({ ...validBook, title: 'Updated Book' }) });
+  assert.equal(updated.status, 200);
+  assert.equal(updated.body.title, 'Updated Book');
+  assert.equal((await request('/api/books/9999', { method: 'PUT', headers: json, body: JSON.stringify(validBook) })).status, 404);
 });
 
-test('DELETE /api/books/:id removes an existing book and returns 404 when repeated', async () => {
-  const deleted = await request('/api/books/102', { method: 'DELETE' });
-  assert.equal(deleted.status, 200);
-  assert.match(deleted.body.message, /deleted successfully/i);
+test('DELETE removes an existing book and returns 404 when repeated', async () => {
+  assert.equal((await request('/api/books/102', { method: 'DELETE' })).status, 200);
   assert.equal((await request('/api/books/102', { method: 'DELETE' })).status, 404);
+  assert.equal((await request('/api/books/invalid', { method: 'DELETE' })).status, 400);
 });
 
-test('author filter matches regardless of casing and returns an empty array when unmatched', async () => {
-  const exact = await request('/api/books/filter?author=J.K.%20Rowling');
-  assert.equal(exact.status, 200);
-  assert.equal(exact.body.length, 1);
-  const differentCase = await request('/api/books/filter?author=j.k.%20rowling');
-  assert.equal(differentCase.status, 200);
-  assert.deepEqual(differentCase.body, exact.body);
-  const unmatched = await request('/api/books/filter?author=Nobody');
-  assert.equal(unmatched.status, 200);
-  assert.deepEqual(unmatched.body, []);
-});
-
-test('malformed JSON and missing author filter values return useful 400 errors', async () => {
-  const malformed = await fetch(`${baseUrl}/api/books`, {
-    method: 'POST', headers: { 'content-type': 'application/json' }, body: '{bad json',
-  });
-  assert.equal(malformed.status, 400);
-  assert.match((await malformed.json()).message, /malformed JSON/i);
+test('author filter is case-insensitive, partial, ordered before ID, and returns empty arrays', async () => {
+  assert.equal((await request('/api/books/filter?author=J.K.%20ROWLING')).body[0].id, 103);
+  assert.equal((await request('/api/books/filter?author=rowl')).body.length, 1);
+  assert.deepEqual((await request('/api/books/filter?author=Nobody')).body, []);
   assert.equal((await request('/api/books/filter')).status, 400);
+});
+
+test('malformed JSON has a clear 400 response', async () => {
+  const response = await fetch(`${baseUrl}/api/books`, { method: 'POST', headers: json, body: '{bad json' });
+  assert.equal(response.status, 400);
+  assert.match((await response.json()).message, /malformed JSON/i);
 });
