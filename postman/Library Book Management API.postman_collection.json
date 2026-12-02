@@ -1,0 +1,23 @@
+{
+  "info": {
+    "name": "Library Book Management API",
+    "description": "Requests for the Library Book Management REST API. Start the server at localhost:3000 before sending requests.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [{ "key": "baseUrl", "value": "http://localhost:3000" }],
+  "item": [
+    { "name": "Get all books", "request": { "method": "GET", "url": "{{baseUrl}}/api/books" } },
+    { "name": "Create a book", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"title\": \"The Hobbit\",\n  \"author\": \"J.R.R. Tolkien\",\n  \"genre\": \"Fantasy\",\n  \"publishedYear\": 1937,\n  \"available\": true\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/books" } },
+    { "name": "Create book with missing fields (400)", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"title\": \"Missing fields\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/books" } },
+    { "name": "Create book with wrong data type (400)", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"title\": \"Invalid book\",\n  \"author\": \"A. Reader\",\n  \"genre\": \"Fiction\",\n  \"publishedYear\": 2020,\n  \"available\": \"yes\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/books" } },
+    { "name": "Get existing book (101)", "request": { "method": "GET", "url": "{{baseUrl}}/api/books/101" } },
+    { "name": "Get nonexistent book (404)", "request": { "method": "GET", "url": "{{baseUrl}}/api/books/9999" } },
+    { "name": "Update existing book (101)", "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"title\": \"Wings of Fire\",\n  \"author\": \"A.P.J. Abdul Kalam\",\n  \"genre\": \"Autobiography\",\n  \"publishedYear\": 1999,\n  \"available\": false\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/books/101" } },
+    { "name": "Update nonexistent book (404)", "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"title\": \"New title\",\n  \"author\": \"A. Reader\",\n  \"genre\": \"Fiction\",\n  \"publishedYear\": 2020,\n  \"available\": true\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/books/9999" } },
+    { "name": "Delete existing book (103)", "request": { "method": "DELETE", "url": "{{baseUrl}}/api/books/103" } },
+    { "name": "Delete nonexistent book (404)", "request": { "method": "DELETE", "url": "{{baseUrl}}/api/books/9999" } },
+    { "name": "Filter author (matching case)", "request": { "method": "GET", "url": "{{baseUrl}}/api/books/filter?author=J.K.%20Rowling" } },
+    { "name": "Filter author (different casing)", "request": { "method": "GET", "url": "{{baseUrl}}/api/books/filter?author=j.k.%20rowling" } },
+    { "name": "Filter author (no matches)", "request": { "method": "GET", "url": "{{baseUrl}}/api/books/filter?author=Nobody" } }
+  ]
+}
