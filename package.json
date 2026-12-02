@@ -1,17 +1,9 @@
 {
-  "name": "library-book-management-api",
+  "name": "the-reading-room-library-management",
   "version": "1.0.0",
-  "description": "A beginner-friendly REST API for managing library books in memory.",
+  "description": "An in-memory Express REST API with a responsive library catalogue.",
   "main": "server.js",
   "type": "commonjs",
-  "scripts": {
-    "start": "node server.js",
-    "test": "node --test"
-  },
-  "keywords": ["express", "rest-api", "library", "books"],
-  "author": "",
-  "license": "ISC",
-  "dependencies": {
-    "express": "^5.1.0"
-  }
+  "scripts": { "start": "node server.js", "test": "node --test" },
+  "dependencies": { "express": "^5.1.0" }
 }
