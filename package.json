@@ -1,24 +1,17 @@
 {
-  "name": "mt1-fsd-lab-assessment",
+  "name": "library-book-management-api",
   "version": "1.0.0",
-  "description": "��#\u0000 \u0000M\u0000T\u00001\u0000-\u0000F\u0000S\u0000D\u0000-\u0000L\u0000A\u0000B\u0000_\u00002\u0000-\u00001\u00003\u00005\u00004\u0000\r\u0000 \u0000",
-  "main": "index.js",
+  "description": "A beginner-friendly REST API for managing library books in memory.",
+  "main": "server.js",
+  "type": "commonjs",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node server.js",
+    "test": "node --test"
   },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/indeedyashika/MT1-FSD-LAB_2-1354.git"
-  },
-  "keywords": [],
+  "keywords": ["express", "rest-api", "library", "books"],
   "author": "",
   "license": "ISC",
-  "type": "commonjs",
-  "bugs": {
-    "url": "https://github.com/indeedyashika/MT1-FSD-LAB_2-1354/issues"
-  },
-  "homepage": "https://github.com/indeedyashika/MT1-FSD-LAB_2-1354#readme",
   "dependencies": {
-    "express": "^5.3.0"
+    "express": "^5.1.0"
   }
 }
